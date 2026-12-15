@@ -9,36 +9,29 @@ import numpy as np
 # Step 1 - eval_rpn
 OPS = ["+", "-", "*"]
 
-
 def eval_rpn(tokens):
-    # TODO: stack-evaluate the postfix expression; return None if malformed
-    if len(tokens) < 1:
+    if not tokens:
         return None
-    numbers_stack = []
+    stack = []
 
     for token in tokens:
-        # if the token is integer store in stack
-        if len(token) > 1:
-            return None
-        if token.isdigit():
-            numbers_stack.append(int(token))
-            
-        elif len(numbers_stack) >= 2:
-            # Pop the last two digits
-            b = numbers_stack.pop()
-            a = numbers_stack.pop()
-
+        if len(token) == 1 and "0" <= token <= "9":
+            stack.append(int(token))
+        elif token in OPS:
+            if len(stack) < 2:
+                return None
+            b = stack.pop()
+            a = stack.pop()
             if token == "+":
-                result = a + b
+                stack.append(a + b)
             elif token == "-":
-                result = a - b 
-            elif token == '*':
-                result = a * b
-            
-            numbers_stack.append(result)
+                stack.append(a - b)
+            else:
+                stack.append(a * b)
         else:
             return None
-    return numbers_stack[-1] if len(numbers_stack) == 1 else None
+
+    return stack[0] if len(stack) == 1 else None
 
 # Step 2 - solve (not yet solved)
 # TODO: implement
