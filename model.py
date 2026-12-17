@@ -63,8 +63,28 @@ def solve(nums, target):
             seen.add(c)
     return output
 
-# Step 3 - verify (not yet solved)
-# TODO: implement
+# Step 3 - verify
+def verify(nums, target, tokens, strict=True):
+    # TODO: return (correct, reason) with reason in length/malformed/numbers/value/ok
+    if len(tokens) != 5:
+        if strict:
+            return (False, "length")
+        else:
+            return (True, "fail-open")
+    if not eval_rpn(tokens):
+        if strict:
+            return (False, "malformed")
+        else:
+            return (True, "fail-open")
+
+    nums_sorted = sorted(nums)
+    nums_tokens_sorted = sorted([int(digit) for digit in tokens if digit.isdigit()])
+    if nums_sorted != nums_tokens_sorted:
+        return (False, "numbers")
+    if eval_rpn(tokens) != target:
+        return (False, "value")
+
+    return (True, "ok")
 
 # Step 4 - make_task (not yet solved)
 # TODO: implement
