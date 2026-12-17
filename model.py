@@ -86,8 +86,24 @@ def verify(nums, target, tokens, strict=True):
 
     return (True, "ok")
 
-# Step 4 - make_task (not yet solved)
-# TODO: implement
+# Step 4 - make_task
+import random
+
+
+def make_task(rng, lo=1, hi=9, max_target=999):
+    # TODO: draw nums, pick a random candidate, accept if its value is in range
+    while True:
+        # 1. Generate Random Integers b/w lo and hi
+        nums = (rng.randint(lo, hi), rng.randint(lo, hi), rng.randint(lo, hi))
+
+        # 2. Chose one candidates
+        candidate = rng.choice(candidates(nums))
+
+        # 3. Evaluate Expression
+        output = eval_rpn(candidate)
+
+        if 0 <=output<=max_target:
+            return (nums, output)
 
 # Step 5 - task_split (not yet solved)
 # TODO: implement
