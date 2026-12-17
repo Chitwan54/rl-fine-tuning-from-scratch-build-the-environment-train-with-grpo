@@ -105,8 +105,27 @@ def make_task(rng, lo=1, hi=9, max_target=999):
         if 0 <=output<=max_target:
             return (nums, output)
 
-# Step 5 - task_split (not yet solved)
-# TODO: implement
+# Step 5 - task_split
+import random
+
+
+def task_split(rng, n_draws, n_held, lo=1, hi=9, max_target=999):
+    # TODO: distinct tasks in first-seen order, seeded shuffle, (train, held)
+    distinct_tasks = list()
+    seen = set()
+
+    # Generate N task
+    for _ in range(n_draws):
+        task = make_task(rng, lo, hi, max_target)
+        if task not in seen:
+            seen.add(task)
+            distinct_tasks.append(task)
+    
+    # Shuffle tasks
+    rng.shuffle(distinct_tasks)
+    held, train = distinct_tasks[ : n_held], distinct_tasks[n_held : ]
+
+    return train, held
 
 # Step 6 - encode_task (not yet solved)
 # TODO: implement
