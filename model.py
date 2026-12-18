@@ -146,8 +146,42 @@ def decode_completion(ids):
         decoded_output.append(id_to_token_mapping.get(int(id)))
     return decoded_output
 
-# Step 7 - Policy (not yet solved)
-# TODO: implement
+# Step 7 - Policy
+import torch
+import torch.nn as nn
+
+
+class Policy(nn.Module):
+    def __init__(self, vocab=len(VOCAB), d=64, heads=4, layers=2, max_len=16):
+        super().__init__()
+        self.max_len = max_len
+        self.emb = nn.Embedding(vocab, d)
+        self.pos = nn.Embedding(max_len, d)
+
+        self.layers = nn.ModuleList([nn.TransformerEncoderLayer(d, heads, 4 * d, dropout=0.0, batch_first=True, norm_first=True) for _ in range(layers)])
+        self.norm = nn.LayerNorm(d)
+        
+        self.out = nn.Linear(d, vocab, bias=False)
+        self.max_len = max_len
+
+    def forward(self, x):
+        # 1. Add Token and position embeddings
+        B, T = x.shape
+        embeddings = self.emb(x) + self.pos(torch.arange(T, device=x.device))
+
+        # 2. Create a mask and loop over layers
+        mask = torch.triu(torch.ones(T, T, dtype=torch.bool, device=x.device), 1)
+        h = embeddings
+        for layer in self.layers:
+            h = layer(h, src_mask = mask)
+
+        # 3. Apply the layer normalisation
+        h = self.norm(h)
+
+        # 4. Get the final output porjection
+        projection = self.out(h)         
+        
+        return projection
 
 # Step 8 - sample_completions (not yet solved)
 # TODO: implement
