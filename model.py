@@ -71,7 +71,8 @@ def verify(nums, target, tokens, strict=True):
             return (False, "length")
         else:
             return (True, "fail-open")
-    if not eval_rpn(tokens):
+    val = eval_rpn(tokens)
+    if val is None:
         if strict:
             return (False, "malformed")
         else:
@@ -225,8 +226,25 @@ def completion_logprobs(policy, seqs):
     logprobs = torch.log_softmax(logits, -1).gather(-1, targets.unsqueeze(-1)).squeeze(-1)
     return logprobs
 
-# Step 10 - make_demos (not yet solved)
-# TODO: implement
+# Step 10 - make_demos
+import random
+
+
+def make_demos(rng, tasks):
+    output = []
+    for task in tasks:
+        nums, target = task
+        sols = solve(nums, target)
+
+        # Randomly select a solution
+        sol = rng.choice(sols)
+
+        # Encode the task and the solution
+        encoded_task = encode_task(nums, target)
+        encoded_sol = [TOK[t] for t in sol] + [EOS]
+
+        output.append((encoded_task, encoded_sol))
+    return output
 
 # Step 11 - sft_loss (not yet solved)
 # TODO: implement
