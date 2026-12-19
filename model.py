@@ -189,7 +189,6 @@ import torch
 
 @torch.no_grad()
 def sample_completions(policy, prompts, G, generator, temperature=1.0):
-    # TODO: repeat prompts G times, draw COMP_LEN tokens, build the mask
     B, promp_len = prompts.shape
     done = torch.zeros(B * G, dtype=torch.bool, device=prompts.device)
     mask = torch.zeros(B * G, COMP_LEN, dtype=torch.float32, device=prompts.device)
