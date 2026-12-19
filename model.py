@@ -214,8 +214,16 @@ def sample_completions(policy, prompts, G, generator, temperature=1.0):
     
     return prompts, mask
 
-# Step 9 - completion_logprobs (not yet solved)
-# TODO: implement
+# Step 9 - completion_logprobs
+import torch
+
+
+def completion_logprobs(policy, seqs):
+    logits = policy(seqs[:, :-1])[:, PROMPT_LEN-1:]
+    targets = seqs[ : , PROMPT_LEN : ]
+    
+    logprobs = torch.log_softmax(logits, -1).gather(-1, targets.unsqueeze(-1)).squeeze(-1)
+    return logprobs
 
 # Step 10 - make_demos (not yet solved)
 # TODO: implement
