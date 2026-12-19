@@ -183,8 +183,37 @@ class Policy(nn.Module):
         
         return projection
 
-# Step 8 - sample_completions (not yet solved)
-# TODO: implement
+# Step 8 - sample_completions
+import torch
+
+
+@torch.no_grad()
+def sample_completions(policy, prompts, G, generator, temperature=1.0):
+    # TODO: repeat prompts G times, draw COMP_LEN tokens, build the mask
+    B, promp_len = prompts.shape
+    done = torch.zeros(B * G, dtype=torch.bool, device=prompts.device)
+    mask = torch.zeros(B * G, COMP_LEN, dtype=torch.float32, device=prompts.device)
+
+    # Repeat Prompts G times
+    prompts = prompts.repeat_interleave(G, 0)
+    for t in range(COMP_LEN):
+        logits = policy(prompts)
+        logits_lat = logits[ : , -1, :] / temperature
+
+        # Set Mask to Done before draw wherever it's already done
+        mask[ : , t] = (~done).float()
+
+        # Sample Next Token
+        softmax_score = torch.softmax(logits_lat, -1)
+        next_token = torch.multinomial(softmax_score, 1, generator=generator).squeeze(-1)
+
+        # Move new ones to done
+        tok = torch.where(done, PAD, next_token)
+        done = done | (tok == EOS)
+
+        prompts = torch.cat([prompts, tok.unsqueeze(-1)], dim=-1)
+    
+    return prompts, mask
 
 # Step 9 - completion_logprobs (not yet solved)
 # TODO: implement
