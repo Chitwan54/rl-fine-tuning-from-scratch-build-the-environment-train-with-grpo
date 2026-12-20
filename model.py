@@ -389,8 +389,38 @@ def grpo_loss(logp, old_logp, ref_logp, advantages, mask, clip_eps=0.2, beta=0.0
     
     return loss, stats
 
-# Step 18 - rollout (not yet solved)
-# TODO: implement
+# Step 18 - rollout
+import torch
+
+
+def rollout(policy, ref, tasks, G, generator, strict=True, normalize_std=True):
+    # TODO: sample, reward, advantage, snapshot old and reference log-probs
+    device = next(policy.parameters()).device
+    
+    # Encode the tasks
+    prompts = torch.tensor([encode_task(n, t) for n, t in tasks], dtype=torch.long, device=device)
+    
+    # Complete the tasks
+    completed_prompts, mask = sample_completions(policy, prompts, G, generator)
+
+    # Compute the rewards and find advantages from the completed tasks
+    rewards, reasons = group_rewards(tasks, completed_prompts, G, strict)
+    rewards = rewards.to(device)
+    advantages = group_advantages(rewards, normalize_std=normalize_std)
+
+    with torch.no_grad():
+        old_logp = completion_logprobs(policy, completed_prompts)
+        ref_logp = completion_logprobs(ref, completed_prompts)
+
+    return {
+        "seqs" : completed_prompts,
+        "mask" : mask,
+        "rewards" : rewards,
+        "advantages" : advantages,
+        "old_logp" : old_logp,
+        "ref_logp" : ref_logp,
+        "reasons" : reasons
+    }
 
 # Step 19 - train_grpo (not yet solved)
 # TODO: implement
