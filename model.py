@@ -246,8 +246,17 @@ def make_demos(rng, tasks):
         output.append((encoded_task, encoded_sol))
     return output
 
-# Step 11 - sft_loss (not yet solved)
-# TODO: implement
+# Step 11 - sft_loss
+import torch
+
+
+def sft_loss(policy, batch):
+    # 1. Stack the prompt id and completion id to make one sequence
+    seqs = torch.tensor([p + c for p, c in batch])
+    # 2. Compute the logprobs
+    lp = completion_logprobs(policy, seqs)
+
+    return -lp.mean()
 
 # Step 12 - pretrain (not yet solved)
 # TODO: implement
