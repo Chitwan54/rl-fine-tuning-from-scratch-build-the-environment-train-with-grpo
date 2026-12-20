@@ -466,8 +466,20 @@ def train_grpo(policy, ref, tasks, steps, cfg, seed=0, strict=True):
         })
     return history
 
-# Step 20 - completion_entropy (not yet solved)
-# TODO: implement
+# Step 20 - completion_entropy
+import torch
+
+
+@torch.no_grad()
+def completion_entropy(policy, seqs, mask):
+    # TODO: masked mean entropy (nats) of the next-token distribution on generated positions
+    logits = policy(seqs[ :, :-1])[ : , PROMPT_LEN-1: ]
+
+    probs = torch.softmax(logits, -1)
+    logprobs = torch.log_softmax(logits, -1)
+    entropy = -(probs * logprobs).sum(-1)
+
+    return ((mask * entropy).sum() / mask.sum()).item()
 
 # Step 21 - evaluate (not yet solved)
 # TODO: implement
