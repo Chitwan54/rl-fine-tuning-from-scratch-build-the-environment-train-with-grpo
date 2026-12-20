@@ -422,8 +422,49 @@ def rollout(policy, ref, tasks, G, generator, strict=True, normalize_std=True):
         "reasons" : reasons
     }
 
-# Step 19 - train_grpo (not yet solved)
-# TODO: implement
+# Step 19 - train_grpo
+import random
+import torch
+import torch.nn as nn
+
+
+def train_grpo(policy, ref, tasks, steps, cfg, seed=0, strict=True):
+    # TODO: rollout, cfg["epochs"] clipped updates per rollout, history of float records
+    rng = random.Random(seed)
+    generator = torch.Generator().manual_seed(seed)
+
+    # AdamW Optimiser
+    opt = torch.optim.AdamW(policy.parameters(), lr=cfg["lr"])
+
+    history = []
+
+    for step in range(steps):
+        # Sample the batch
+        batch = rng.sample(tasks, cfg["batch"])
+
+        # Get the outputs
+        out = rollout(policy, ref, batch, cfg["group"], generator, strict, cfg["normalize_std"])
+
+        for epoch in range(cfg["epochs"]):
+            logp = completion_logprobs(policy, out["seqs"])
+            loss, stats = grpo_loss(logp, out["old_logp"], out["ref_logp"], out["advantages"], out["mask"], cfg["clip_eps"], cfg["beta"])
+
+            opt.zero_grad()
+
+            loss.backward()
+
+            grad_norm = torch.nn.utils.clip_grad_norm_(policy.parameters(), max_norm=1.0)
+            opt.step()
+
+        history.append({
+        "step" : step,
+        "reward": float(out["rewards"].mean().item()),
+        "loss": float(loss.item()),
+        "pg": stats["pg"],
+        "kl": stats["kl"],
+        "clip_frac": stats["clip_frac"],
+        })
+    return history
 
 # Step 20 - completion_entropy (not yet solved)
 # TODO: implement
