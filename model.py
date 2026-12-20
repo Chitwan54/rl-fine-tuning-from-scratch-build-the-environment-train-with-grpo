@@ -481,8 +481,54 @@ def completion_entropy(policy, seqs, mask):
 
     return ((mask * entropy).sum() / mask.sum()).item()
 
-# Step 21 - evaluate (not yet solved)
-# TODO: implement
+# Step 21 - evaluate
+import torch
+from collections import Counter
+
+
+@torch.no_grad()
+def evaluate(policy, tasks, k, generator):
+    device = next(policy.parameters()).device
+    prompts = torch.tensor(
+        [encode_task(n, t) for n, t in tasks],
+        dtype=torch.long,
+        device=device,
+    )
+
+    completed_prompts, mask = sample_completions(policy, prompts, k, generator)
+    strict_rewards, strict_reasons = group_rewards(tasks, completed_prompts, k, strict=True)
+    fail_open_rewards, _ = group_rewards(tasks, completed_prompts, k, strict=False)
+
+    pass1 = float(strict_rewards.mean().item())
+    passk = float((strict_rewards.sum(dim=1) > 0).float().mean().item())
+    lenient_pass1 = float(fail_open_rewards.mean().item())
+    gaming = float(((fail_open_rewards == 1) & (strict_rewards == 0)).float().mean().item())
+    entropy = float(completion_entropy(policy, completed_prompts, mask))
+
+    by_digits = {}
+    for d in (1, 2, 3):
+        rows = [i for i, (_, t) in enumerate(tasks) if len(str(t)) == d]
+        if rows:
+            by_digits[d] = float(strict_rewards[rows].mean().item())
+
+    total_samples = len(strict_reasons)
+    reasons = {
+        r: round(c / total_samples, 3)
+        for r, c in Counter(strict_reasons).items()
+    }
+
+    example = decode_completion(completed_prompts[0, PROMPT_LEN:])
+
+    return {
+        "pass1": pass1,
+        "passk": passk,
+        "lenient_pass1": lenient_pass1,
+        "gaming": gaming,
+        "entropy": entropy,
+        "by_digits": by_digits,
+        "reasons": reasons,
+        "example": example,
+    }
 
 # Step 22 - build_base (not yet solved)
 # TODO: implement
