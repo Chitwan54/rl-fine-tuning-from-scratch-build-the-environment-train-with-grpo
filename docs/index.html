@@ -3,273 +3,339 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RL Fine-Tuning from Scratch: Build the Environment, Train with GRPO — Built on Deep-ML</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <title>RL Fine-Tuning from Scratch: Build the Environment, Train with GRPO</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
-  @media (prefers-color-scheme: dark) {
     :root {
+      --bg: #ffffff;
+      --surface: #fafafa;
+      --border: #e4e4e7;
+      --text: #18181b;
+      --muted: #52525b;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+    [data-theme="dark"] {
       --bg: #09090b;
       --surface: #18181b;
-      --surface-alt: #27272a;
       --border: #27272a;
       --text: #fafafa;
-      --text-muted: #a1a1a6;
-      --accent: #fafafa;
+      --muted: #a1a1aa;
     }
-  }
-  :root {
-    --bg: #ffffff;
-    --surface: #fafafa;
-    --surface-alt: #f4f4f5;
-    --border: #e4e4e7;
-    --text: #18181b;
-    --text-muted: #71717a;
-    --accent: #18181b;
-    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-    --sans: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--sans);
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-    scroll-behavior: smooth;
-  }
-
-  .theme-toggle {
-    position: fixed;
-    top: 24px;
-    right: 24px;
-    z-index: 100;
-    width: 40px;
-    height: 40px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-  }
-  .theme-toggle:hover {
-    border-color: var(--text);
-  }
-  .theme-toggle svg {
-    width: 20px;
-    height: 20px;
-    stroke: var(--text);
-    fill: none;
-    stroke-width: 2;
-  }
-
-  .hero {
-    position: relative;
-    min-height: 600px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    background: linear-gradient(135deg, var(--surface) 0%, var(--surface-alt) 100%);
-  }
-  .hero::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" /></filter><rect width="100" height="100" filter="url(%23noise)" opacity="0.05"/></svg>');
-    opacity: 0.3;
-    animation: drift 20s ease-in-out infinite;
-  }
-  @keyframes drift {
-    0%, 100% { transform: translate(0, 0); }
-    50% { transform: translate(10px, -10px); }
-  }
-  .hero-content {
-    position: relative;
-    z-index: 2;
-    text-align: center;
-    animation: fadeInUp 0.8s ease-out;
-  }
-  @keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .hero h1 {
-    font-family: var(--mono);
-    font-size: 48px;
-    font-weight: 700;
-    margin: 0;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-  }
-
-  .wrap { max-width: 900px; margin: 0 auto; padding: 96px 24px; }
-
-  .section {
-    scroll-margin-top: 100px;
-    animation: fadeIn 0.6s ease-out;
-  }
-  @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-  .section-title {
-    font-family: var(--mono);
-    font-size: 14px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    margin: 0 0 32px;
-    font-weight: 600;
-  }
-  .input-section {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 32px;
-    margin-bottom: 64px;
-  }
-  .output-section {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 32px;
-    margin-bottom: 96px;
-    min-height: 100px;
-  }
-
-  .how-section { margin-bottom: 96px; }
-  .part-reveal {
-    margin-bottom: 48px;
-    animation: slideInLeft 0.6s ease-out;
-  }
-  @keyframes slideInLeft {
-    from { opacity: 0; transform: translateX(-20px); }
-    to { opacity: 1; transform: translateX(0); }
-  }
-  .part-title {
-    font-family: var(--mono);
-    font-size: 16px;
-    font-weight: 600;
-    margin: 0 0 16px;
-    color: var(--text);
-  }
-  .part-description {
-    color: var(--text-muted);
-    margin-bottom: 24px;
-    line-height: 1.7;
-  }
-  .diagram-container {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 24px;
-    margin-bottom: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 250px;
-  }
-  .diagram-container svg {
-    max-width: 100%;
-    height: auto;
-    color: var(--text);
-  }
-
-  .footer {
-    text-align: center;
-    padding-top: 48px;
-    border-top: 1px solid var(--border);
-    color: var(--text-muted);
-    font-size: 13px;
-  }
-  .footer a {
-    color: var(--text);
-    text-decoration: none;
-  }
-</style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 56px 24px 80px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 48px;
+    }
+    .repo-link {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .repo-link:hover { color: var(--text); text-decoration: underline; }
+    .theme-toggle {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .theme-toggle:hover { border-color: var(--text); }
+    .theme-toggle svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+    }
+    h1 {
+      font-family: var(--mono);
+      font-size: 32px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      margin: 0 0 16px;
+    }
+    .lead {
+      color: var(--muted);
+      font-size: 16px;
+      margin: 0 0 48px;
+      max-width: 680px;
+    }
+    h2 {
+      font-family: var(--mono);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 48px 0 16px;
+      font-weight: 600;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      overflow-x: auto;
+    }
+    .panel svg {
+      display: block;
+      width: 100%;
+      max-width: 740px;
+      height: auto;
+      margin: 0 auto;
+    }
+    pre {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    code {
+      font-family: var(--mono);
+      font-size: 0.9em;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr:last-child td { border-bottom: none; }
+    .note {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 16px 0 0;
+    }
+    .footer {
+      margin-top: 64px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .footer a { color: var(--text); text-decoration: none; }
+    .footer a:hover { text-decoration: underline; }
+    @media (max-width: 600px) {
+      .wrap { padding: 32px 16px 56px; }
+      h1 { font-size: 24px; }
+      th, td { padding: 8px; font-size: 13px; }
+    }
+  </style>
 </head>
 <body>
-  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode">
-    <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-  </button>
-
-  <section class="hero" id="hero">
-    <div class="hero-content">
-      <h1>RL Fine-Tuning from Scratch: Build the Environment, Train with GRPO</h1>
-    </div>
-  </section>
-
   <div class="wrap">
-    
+    <div class="topbar">
+      <a class="repo-link" href="https://github.com/Chitwan54/rl-fine-tuning-from-scratch-build-the-environment-train-with-grpo">Chitwan54 / rl-fine-tuning-from-scratch-build-the-environment-train-with-grpo</a>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle color theme" title="Toggle color theme">
+        <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
 
-    <section class="section how-section" id="how-section">
-      <h2 class="section-title">How it was built</h2>
-      
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 1: The Environment</h3>
-              <p class="part-description">A Countdown-style arithmetic task in postfix notation: the evaluator, the solver that enumerates every candidate expression, the verifier that scores a completion with a reason, the task generator, and the task bank with a held-out split.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 2: Tokens and Policy</h3>
-              <p class="part-description">A fixed-length token format for tasks and completions, a small causal transformer policy, batched autoregressive sampling of groups of completions, and the per-token log-probabilities every RL objective is built from.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 3: The Base Policy</h3>
-              <p class="part-description">Solver demonstrations, the supervised loss over completion tokens, the warm-start training loop that produces a policy worth fine-tuning, and the pass@k evaluation that measures it.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 4: Rewards and Advantages</h3>
-              <p class="part-description">Verifier rewards for a sampled group, group-relative advantages, the k3 estimator of the KL to the reference policy, and the clipped GRPO objective assembled from per-token log-probabilities.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 5: Training and Diagnostics</h3>
-              <p class="part-description">The rollout that packages a batch of tasks into everything the loss needs, the GRPO training loop, the completion entropy that tracks sharpening, and an evaluation that reports pass rates, failure modes, target-size breakdown and specification gaming in one call.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 6: Experiments</h3>
-              <p class="part-description">The base policy as a reproducible artifact, a GRPO run as a function of its config and verifier, and the experiment that shows sharpening on held-out tasks and specification gaming against the fail-open verifier.</p>
-              
-            </div>
-          
-    </section>
+    <h1>RL Fine-Tuning from Scratch: Build the Environment, Train with GRPO</h1>
+    <p class="lead">
+      A Countdown-style RLVR loop in PyTorch. A 2-layer causal transformer is warm-started on solver
+      demonstrations, then fine-tuned with GRPO against a program verifier. A second run against a
+      fail-open verifier shows the same loop exploiting the reward.
+    </p>
+
+    <h2>Pipeline</h2>
+    <div class="panel">
+      <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SFT warm-start, GRPO rollout and update, held-out evaluation">
+        <defs>
+          <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L7 4 L0 7 z" fill="currentColor" />
+          </marker>
+        </defs>
+        <g font-family="JetBrains Mono, monospace" fill="currentColor">
+          <text x="12" y="18" font-size="11" opacity="0.65">Warm-start</text>
+          <rect x="12" y="30" width="150" height="50" rx="6" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          <text x="87" y="51" font-size="12" text-anchor="middle">Task bank</text>
+          <text x="87" y="68" font-size="10" text-anchor="middle" opacity="0.65">2866 train / 200 held</text>
+
+          <line x1="162" y1="55" x2="204" y2="55" stroke="currentColor" stroke-width="1.2" marker-end="url(#arr)"/>
+
+          <rect x="206" y="30" width="150" height="50" rx="6" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          <text x="281" y="51" font-size="12" text-anchor="middle">Solver demos</text>
+          <text x="281" y="68" font-size="10" text-anchor="middle" opacity="0.65">one RPN solution</text>
+
+          <line x1="356" y1="55" x2="398" y2="55" stroke="currentColor" stroke-width="1.2" marker-end="url(#arr)"/>
+
+          <rect x="400" y="30" width="150" height="50" rx="6" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          <text x="475" y="51" font-size="12" text-anchor="middle">SFT policy</text>
+          <text x="475" y="68" font-size="10" text-anchor="middle" opacity="0.65">600 steps, d=64</text>
+
+          <line x1="550" y1="55" x2="592" y2="55" stroke="currentColor" stroke-width="1.2" marker-end="url(#arr)"/>
+
+          <rect x="594" y="30" width="114" height="50" rx="6" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          <text x="651" y="51" font-size="12" text-anchor="middle">Held-out eval</text>
+          <text x="651" y="68" font-size="10" text-anchor="middle" opacity="0.65">pass@1 / pass@8</text>
+
+          <line x1="475" y1="80" x2="475" y2="124" stroke="currentColor" stroke-width="1.2" marker-end="url(#arr)"/>
+
+          <text x="12" y="116" font-size="11" opacity="0.65">GRPO</text>
+          <rect x="400" y="126" width="150" height="54" rx="6" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          <text x="475" y="148" font-size="12" text-anchor="middle">Group rollout</text>
+          <text x="475" y="166" font-size="10" text-anchor="middle" opacity="0.65">16 tasks x 8 samples</text>
+
+          <line x1="400" y1="153" x2="358" y2="153" stroke="currentColor" stroke-width="1.2" marker-end="url(#arr)"/>
+
+          <rect x="206" y="126" width="150" height="54" rx="6" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          <text x="281" y="148" font-size="12" text-anchor="middle">Verifier reward</text>
+          <text x="281" y="166" font-size="10" text-anchor="middle" opacity="0.65">strict or fail-open</text>
+
+          <line x1="206" y1="153" x2="164" y2="153" stroke="currentColor" stroke-width="1.2" marker-end="url(#arr)"/>
+
+          <rect x="12" y="126" width="150" height="54" rx="6" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          <text x="87" y="148" font-size="12" text-anchor="middle">Clipped GRPO</text>
+          <text x="87" y="166" font-size="10" text-anchor="middle" opacity="0.65">adv + k3 KL</text>
+        </g>
+      </svg>
+    </div>
+
+    <h2>Components</h2>
+    <div class="panel" style="padding: 8px 16px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Stage</th>
+            <th>Modules</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Environment</td>
+            <td><code>eval_rpn</code>, <code>solve</code>, <code>verify</code>, <code>task_split</code></td>
+            <td>Three-number postfix tasks, exhaustive solver, strict and fail-open verifiers, held-out split with no overlap.</td>
+          </tr>
+          <tr>
+            <td>Policy</td>
+            <td><code>Policy</code>, <code>sample_completions</code>, <code>completion_logprobs</code></td>
+            <td>2-layer causal transformer, group sampling with EOS padding, completion-token log-probabilities.</td>
+          </tr>
+          <tr>
+            <td>SFT</td>
+            <td><code>make_demos</code>, <code>sft_loss</code>, <code>pretrain</code></td>
+            <td>One solver demonstration per train task, mean NLL on completion tokens, AdamW warm-start.</td>
+          </tr>
+          <tr>
+            <td>GRPO</td>
+            <td><code>group_advantages</code>, <code>kl_k3</code>, <code>grpo_loss</code>, <code>train_grpo</code></td>
+            <td>Group-relative advantages, clipped surrogate, k3 KL to a frozen SFT reference.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Results</h2>
+    <div class="panel" style="padding: 8px 16px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Policy</th>
+            <th class="num">pass@1</th>
+            <th class="num">pass@8</th>
+            <th class="num">entropy</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>SFT base</td>
+            <td class="num">0.126</td>
+            <td class="num">0.495</td>
+            <td class="num">0.71</td>
+          </tr>
+          <tr>
+            <td>GRPO, strict verifier, 300 steps</td>
+            <td class="num">0.309</td>
+            <td class="num">0.560</td>
+            <td class="num">0.31</td>
+          </tr>
+          <tr>
+            <td>GRPO, fail-open verifier, 50 steps</td>
+            <td class="num">0.001</td>
+            <td class="num">—</td>
+            <td class="num">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">
+      Seed 0, CPU. Strict GRPO more than doubles held-out pass@1. The fail-open run reports reward 1.000
+      while strict pass@1 collapses and the gaming rate is 0.999.
+    </p>
+
+    <h2>Run</h2>
+    <div class="panel">
+      <pre><code>pip install -r requirements.txt
+python -m src.main</code></pre>
+    </div>
+    <p class="note">
+      Default run: 600 SFT steps, 300 strict GRPO steps, 50 fail-open GRPO steps, held-out eval with 8 samples per task.
+    </p>
 
     <footer class="footer">
-      <p>Built by <strong>@Chitwan54</strong> on <a href="https://deep-ml.com" target="_blank">Deep-ML</a></p>
+      <span>Chitwan54</span>
+      <a href="https://github.com/Chitwan54/rl-fine-tuning-from-scratch-build-the-environment-train-with-grpo">Source on GitHub</a>
     </footer>
   </div>
 
   <script>
-    function toggleTheme() {
-      const html = document.documentElement;
-      const isDark = html.style.colorScheme === 'dark';
-      html.style.colorScheme = isDark ? 'light' : 'dark';
-      localStorage.setItem('theme', isDark ? 'light' : 'dark');
-    }
-    function initTheme() {
-      const saved = localStorage.getItem('theme');
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const isDark = saved === 'dark' || (saved === null && prefersDark);
-      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
-    }
-    initTheme();
-    window.scrollToOutput = function() {
-      const output = document.getElementById('output-section');
-      output?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    };
+    (function () {
+      var btn = document.getElementById('theme-toggle');
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('theme', theme);
+      }
+      var saved = localStorage.getItem('theme');
+      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(saved || (prefersDark ? 'dark' : 'light'));
+      btn.addEventListener('click', function () {
+        var current = document.documentElement.getAttribute('data-theme');
+        applyTheme(current === 'dark' ? 'light' : 'dark');
+      });
+    })();
   </script>
 </body>
 </html>
