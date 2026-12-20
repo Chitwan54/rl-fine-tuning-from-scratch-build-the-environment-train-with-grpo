@@ -290,8 +290,33 @@ def pretrain(policy, demos, steps, batch_size=64, lr=1e-3, seed=0):
 
     return float(loss.item())
 
-# Step 13 - pass_at_k (not yet solved)
-# TODO: implement
+# Step 13 - pass_at_k
+import torch
+
+
+def pass_at_k(policy, tasks, k, generator, strict=True):
+    # TODO: sample k completions per task, verify, return (pass1, passk)
+    
+    # 1. Get the encoded prompts
+    prompts = torch.tensor([encode_task(n, t) for n, t in tasks])
+
+    # 2. Sample K completions per task
+    completed_prompts, _ = sample_completions(policy, prompts, k, generator)
+
+    # 3. Decode each completion
+    predictions = completed_prompts[ : , PROMPT_LEN : ]
+    decoded_prompts = [decode_completion(prediction) for prediction in predictions]
+
+    # 4. Verify each decoded output
+    hits = [verify(tasks[i // k][0], tasks[i // k][1], decoded_prompts[i], strict=strict)[0] for i in range(len(decoded_prompts))]
+
+    # 5. Compute pass@1 and pass@k
+    denom = len(prompts) * k 
+    pass_at_1 = sum(hits) / denom
+
+    pass_at_k = sum(any(hits[i * k : (i + 1) * k]) for i in range(len(tasks))) / len(tasks)
+    
+    return pass_at_1, pass_at_k
 
 # Step 14 - group_rewards (not yet solved)
 # TODO: implement
