@@ -364,8 +364,30 @@ def kl_k3(logp, ref_logp):
     d = ref_logp - logp
     return torch.exp(d) - d - 1
 
-# Step 17 - grpo_loss (not yet solved)
-# TODO: implement
+# Step 17 - grpo_loss
+import torch
+
+
+def grpo_loss(logp, old_logp, ref_logp, advantages, mask, clip_eps=0.2, beta=0.02):
+    # TODO: clipped surrogate + beta * k3, masked per-token average; return (loss, stats)
+    ratio = torch.exp(logp - old_logp)
+    A = advantages[ : , None]
+
+    pg = -torch.min(ratio * A, ratio.clamp(1 - clip_eps, 1 + clip_eps) * A)
+    k3 = kl_k3(logp, ref_logp)
+
+    loss = (mask * (pg + beta * k3)).sum() / mask.sum()
+
+    clipped = ((ratio < 1.0 - clip_eps) | (ratio > 1.0 + clip_eps)).float()
+    clip_frac = ((mask * clipped).sum() / mask.sum()).item()
+
+    stats = {
+    "pg": ((mask * pg).sum() / mask.sum()).item(),
+    "kl": ((mask * k3).sum() / mask.sum()).item(),
+    "clip_frac": clip_frac,
+    }
+    
+    return loss, stats
 
 # Step 18 - rollout (not yet solved)
 # TODO: implement
