@@ -318,8 +318,28 @@ def pass_at_k(policy, tasks, k, generator, strict=True):
     
     return pass_at_1, pass_at_k
 
-# Step 14 - group_rewards (not yet solved)
-# TODO: implement
+# Step 14 - group_rewards
+import torch
+
+
+def group_rewards(tasks, seqs, G, strict=True):
+    # TODO: (B, G) rewards from verify, plus the flat list of reasons
+    rewards = torch.zeros(len(tasks), G, device=seqs.device)
+    reasons = []
+    for i in range(len(seqs)):
+        nums, target = tasks[i//G]
+        prompt = seqs[i , : PROMPT_LEN]
+        completion = seqs[i, PROMPT_LEN: ]
+
+        # 1. Decode the completion
+        decoded_completion = decode_completion(completion)
+
+        # 2. Verify the output
+        status, reason = verify(nums, target, decoded_completion, strict)
+        rewards[i//G, i%G] = status
+        reasons.append(reason)
+
+    return rewards, reasons
 
 # Step 15 - group_advantages (not yet solved)
 # TODO: implement
