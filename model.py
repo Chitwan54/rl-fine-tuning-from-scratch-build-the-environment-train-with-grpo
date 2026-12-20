@@ -258,8 +258,37 @@ def sft_loss(policy, batch):
 
     return -lp.mean()
 
-# Step 12 - pretrain (not yet solved)
-# TODO: implement
+# Step 12 - pretrain
+import random
+import torch
+
+
+def pretrain(policy, demos, steps, batch_size=64, lr=1e-3, seed=0):
+    # TODO: AdamW on sft_loss over seeded random batches; return the final loss
+    rng = random.Random(seed)
+    opt = torch.optim.AdamW(policy.parameters(), lr=lr)
+
+    batch_size = min(batch_size, len(demos))
+
+    policy.train()
+    
+    for _ in range(steps):
+        # Sample a batch
+        batch = rng.sample(demos, batch_size)
+
+        # Compute the sft loss
+        loss = sft_loss(policy, batch)
+
+        # Zero the grads
+        opt.zero_grad()
+
+        # Back propogate the loss
+        loss.backward()
+
+        # Take the optimiszer step & update the weights
+        opt.step()
+
+    return float(loss.item())
 
 # Step 13 - pass_at_k (not yet solved)
 # TODO: implement
